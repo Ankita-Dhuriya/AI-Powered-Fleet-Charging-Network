@@ -1,43 +1,335 @@
+```markdown
 # Functional Requirements
 
-# Functional Requirements
+## 1. Authentication and Identity
 
-## Fleet and identity
+### FR-001 — User Authentication
 
-- FR-001: The platform MUST manage tenant-scoped users, roles, fleets, depots, and vehicles.
-- FR-002: The platform MUST validate authorization before accessing protected resources.
-- FR-003: Administrative changes MUST be auditable.
+The system shall authenticate users before protected operations.
 
-## Telemetry and state
+**Priority:** P0
 
-- FR-010: The platform MUST accept supported vehicle telemetry.
-- FR-011: The ingestion path MUST validate and deduplicate events according to the event contract.
-- FR-012: The platform MUST expose state freshness and validation status.
-- FR-013: Out-of-order state updates MUST NOT silently replace newer valid state.
+### FR-002 — Token Validation
 
-## Charging operations
+The system shall validate access tokens at the API boundary.
 
-- FR-020: The platform MUST manage charging requirements and their time windows.
-- FR-021: The platform MUST track charging-session lifecycle states.
-- FR-022: The platform MUST expose station and connector availability.
-- FR-023: Invalid state transitions MUST be rejected.
+**Priority:** P0
 
-## Optimization
+### FR-003 — Role-Based Authorization
 
-- FR-030: The optimizer MUST evaluate supported vehicle, station, connector, time, and grid constraints.
-- FR-031: The optimizer MUST report infeasibility or timeout explicitly.
-- FR-032: A published schedule MUST pass deterministic validation.
-- FR-033: Schedule changes MUST be versioned and traceable.
-- FR-034: Replanning MUST account for relevant changes to state and constraints.
+The system shall support role-based authorization.
 
-## Forecasting and alerts
+Supported roles include:
 
-- FR-040: The platform SHOULD support demand and arrival prediction.
-- FR-041: The platform SHOULD detect configured anomalies.
-- FR-042: Alerts MUST identify the affected resource, timestamp, severity, and available evidence.
+- CUSTOMER
+- PROVIDER
+- OPERATOR
+- ADMIN
 
-## Analytics and operations
+**Priority:** P0
 
-- FR-050: The platform MUST report readiness, energy, cost, and operational metrics where data is available.
-- FR-051: Analytics MUST disclose missing data and metric definitions.
-- FR-052: The platform MUST expose health and operational telemetry for critical services.
+---
+
+# 2. Asset Management
+
+### FR-010 — Create Asset
+
+Providers shall be able to create assets.
+
+**Priority:** P0
+
+### FR-011 — Retrieve Asset
+
+Users with appropriate permissions shall be able to retrieve asset
+information.
+
+**Priority:** P0
+
+### FR-012 — List Provider Assets
+
+Providers shall be able to list assets belonging to them.
+
+**Priority:** P1
+
+### FR-013 — Update Asset Status
+
+Authorized users shall be able to change asset status.
+
+**Priority:** P0
+
+---
+
+# 3. Availability and Capacity
+
+### FR-020 — Define Availability
+
+Providers shall be able to define asset availability windows.
+
+**Priority:** P0
+
+### FR-021 — Check Availability
+
+Customers shall be able to check availability for a requested time window.
+
+**Priority:** P0
+
+### FR-022 — Track Capacity
+
+The system shall track total, available, and reserved capacity.
+
+**Priority:** P0
+
+### FR-023 — Protect Capacity Invariants
+
+The system shall prevent capacity from becoming negative or exceeding
+configured limits.
+
+**Priority:** P0
+
+---
+
+# 4. Marketplace
+
+### FR-030 — Search Assets
+
+Customers shall be able to search assets.
+
+**Priority:** P0
+
+### FR-031 — Filter Search Results
+
+Search shall support relevant asset and provider filters.
+
+**Priority:** P1
+
+### FR-032 — Availability-Aware Search
+
+The marketplace shall support availability-oriented search.
+
+**Priority:** P0
+
+### FR-033 — Search Index Updates
+
+Asset and capacity changes shall be propagated to the search index.
+
+**Priority:** P1
+
+---
+
+# 5. Pricing
+
+### FR-040 — Generate Price Quote
+
+The system shall generate a price quote for a reservation request.
+
+**Priority:** P0
+
+### FR-041 — Apply Pricing Rules
+
+The pricing service shall support composable pricing rules.
+
+**Priority:** P0
+
+### FR-042 — Demand Pricing
+
+The system shall support demand-based price multipliers.
+
+**Priority:** P1
+
+### FR-043 — Time-Based Pricing
+
+The system shall support time-based pricing rules.
+
+**Priority:** P1
+
+### FR-044 — Provider Pricing
+
+The system shall support provider-specific pricing multipliers.
+
+**Priority:** P1
+
+### FR-045 — Quote Expiration
+
+Price quotes shall have an explicit expiration time.
+
+**Priority:** P0
+
+---
+
+# 6. Reservations
+
+### FR-050 — Create Reservation
+
+Customers shall be able to create reservations.
+
+**Priority:** P0
+
+### FR-051 — Idempotent Reservation Creation
+
+Repeated requests using the same valid idempotency key shall not create
+duplicate reservations. Requests reusing an existing idempotency key with
+a mismatched payload or parameters shall be rejected.
+
+**Priority:** P0
+
+### FR-052 — Reservation State Machine
+
+Reservations shall follow valid state transitions and reject invalid or
+out-of-order transitions from terminal or expired states.
+
+**Priority:** P0
+
+### FR-053 — Reservation Cancellation
+
+Eligible reservations shall be cancellable, releasing held capacity
+idempotently without double-releasing under concurrent cancellation or
+expiration races.
+
+**Priority:** P0
+
+### FR-054 — Reservation Expiration
+
+Expired reservations shall transition automatically to EXPIRED and release
+unconfirmed held capacity without overwriting already-confirmed or
+cancelled reservations.
+
+**Priority:** P1
+
+### FR-055 — Concurrent Reservation Protection
+
+The system shall protect capacity and time-window/quantity constraints
+against concurrent reservation, confirmation, cancellation, and expiration
+attempts.
+
+**Priority:** P0
+
+---
+
+# 7. Allocation
+
+### FR-060 — Create Allocation
+
+The system shall create allocations for eligible reservations.
+
+**Priority:** P0
+
+### FR-061 — Resource Matching
+
+The allocation service shall select a compatible provider resource.
+
+**Priority:** P0
+
+### FR-062 — Provider Adapter
+
+The system shall communicate with providers through an adapter abstraction.
+
+**Priority:** P0
+
+### FR-063 — Allocation Reconciliation
+
+The system shall reconcile platform allocation state with provider state.
+
+**Priority:** P1
+
+### FR-064 — Allocation Completion
+
+The system shall support allocation completion.
+
+**Priority:** P0
+
+---
+
+# 8. Notifications
+
+### FR-070 — Reservation Notifications
+
+The system shall generate notifications for important reservation state
+changes.
+
+**Priority:** P1
+
+### FR-071 — Allocation Notifications
+
+The system shall generate allocation-related notifications.
+
+**Priority:** P1
+
+---
+
+# 9. Event Processing
+
+### FR-080 — Publish Domain Events
+
+Business state changes shall generate appropriate domain events.
+
+**Priority:** P0
+
+### FR-081 — Consume Domain Events
+
+Services shall consume relevant domain events.
+
+**Priority:** P0
+
+### FR-082 — Idempotent Event Processing
+
+Event consumers shall prevent duplicate business side effects.
+
+**Priority:** P0
+
+### FR-083 — Retry Failed Events
+
+Recoverable event-processing failures shall be retried.
+
+**Priority:** P1
+
+### FR-084 — Dead Letter Processing
+
+Messages that cannot be processed after retry attempts shall be routed to
+a dead-letter mechanism.
+
+**Priority:** P1
+
+---
+
+# 10. Forecasting and AI
+
+### FR-090 — Demand Forecast
+
+The system shall generate demand forecasts.
+
+**Priority:** P1
+
+### FR-091 — Feature Pipeline
+
+The forecasting service shall transform historical/streaming data into
+model features.
+
+**Priority:** P1
+
+### FR-092 — Anomaly Detection
+
+The system shall identify anomalous operational behavior.
+
+**Priority:** P1
+
+### FR-093 — Forecast Events
+
+Forecasting results shall be publishable as domain events.
+
+**Priority:** P1
+
+---
+
+# 11. Administration
+
+### FR-100 — Health Status
+
+The platform shall expose service health information.
+
+**Priority:** P1
+
+### FR-101 — Operational Metrics
+
+The platform shall expose metrics required for monitoring.
+
+**Priority:** P1

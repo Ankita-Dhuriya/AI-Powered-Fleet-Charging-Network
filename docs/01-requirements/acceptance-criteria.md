@@ -1,65 +1,229 @@
 # Acceptance Criteria
 
-# Acceptance Criteria
+## AC-001 — Authentication
 
-Acceptance criteria define observable conditions for determining whether requirements are satisfied.
+**Given** an unauthenticated request to a protected API
 
-## AC-01 — Tenant isolation
+**When** the request is received
 
-Given a user authorized for tenant A, when the user requests tenant B's resource, then the request must be denied without disclosing protected resource data.
+**Then** the system rejects the request with an appropriate authentication
+error.
 
-**Verification:** API integration tests, repository tests, and security tests.
+---
 
-## AC-02 — Telemetry validation
+## AC-002 — Asset Creation
 
-Given a telemetry event with invalid identifiers, invalid values, or an unsupported timestamp, when the event is submitted, then it must be rejected or quarantined according to the ingestion contract.
+**Given** an authenticated provider
 
-**Verification:** unit and contract tests.
+**When** the provider submits a valid asset
 
-## AC-03 — Duplicate telemetry
+**Then** the system creates the asset with a unique identifier.
 
-Given the same logical event is delivered repeatedly, when deduplication is applied, then the platform must not create duplicate logical effects.
+---
 
-**Verification:** integration and concurrency tests.
+## AC-003 — Availability
 
-## AC-04 — Schedule feasibility
+**Given** an asset with a configured availability window
 
-Given vehicle, station, connector, and grid constraints, when a schedule is published, then every assignment must pass deterministic validation.
+**When** a customer checks a matching time range
 
-**Verification:** property-based and integration tests.
+**Then** the system reports the asset as potentially available.
 
-## AC-05 — Infeasible optimization
+---
 
-Given mutually incompatible requirements, when optimization cannot find a valid plan, then the response must clearly indicate infeasibility and must not publish an invalid schedule.
+## AC-004 — Capacity Protection
 
-**Verification:** solver tests and scenario tests.
+**Given** an asset with limited capacity
 
-## AC-06 — Station failure
+**When** concurrent reservation requests consume the remaining capacity
 
-Given an assigned connector becomes unavailable, when reconciliation runs, then affected assignments must be reevaluated and any infeasibility surfaced.
+**Then** the system must not confirm reservations beyond available
+capacity.
 
-**Verification:** failure simulation and end-to-end tests.
+---
 
-## AC-07 — AI fallback
+## AC-005 — Idempotent Reservation
 
-Given a forecast service is unavailable or returns invalid output, when optimization runs, then the system must use an explicitly approved fallback or return a controlled failure.
+**Given** a valid reservation request with idempotency key K
 
-**Verification:** fault-injection tests.
+**When** the same request is submitted multiple times
 
-## AC-08 — Auditability
+**Then** only one reservation is created.
 
-Given an authorized user performs a sensitive administrative action, when the action completes, then the audit record must identify the actor, scope, action, outcome, and timestamp.
+---
 
-**Verification:** integration tests and audit review.
+## AC-006 — Idempotency Conflict
 
-## AC-09 — Readiness measurement
+**Given** an idempotency key already associated with a different request
 
-Given eligible departure records and validated state observations, when the readiness metric is calculated, then numerator, denominator, exclusions, and observation window must be reproducible.
+**When** a new request uses that key
 
-**Verification:** analytics tests.
+**Then** the system rejects the request rather than reusing the previous
+result.
 
-## AC-10 — Operational health
+---
 
-Given a critical dependency fails, when health checks and telemetry are evaluated, then the degraded state must be observable and alertable within the configured detection objective.
+## AC-007 — Reservation Cancellation
 
-**Verification:** chaos and observability tests.
+**Given** a cancellable reservation
+
+**When** the customer cancels it
+
+**Then** the reservation transitions to CANCELLED and eligible capacity is
+released.
+
+---
+
+## AC-008 — Invalid State Transition
+
+**Given** a reservation in a terminal state
+
+**When** an invalid state transition is requested
+
+**Then** the system rejects the operation.
+
+---
+
+## AC-009 — Price Quote
+
+**Given** valid pricing inputs
+
+**When** the customer requests a quote
+
+**Then** the system returns a deterministic price and expiration time.
+
+---
+
+## AC-010 — Expired Quote
+
+**Given** an expired quote
+
+**When** the quote is used for an operation requiring a valid quote
+
+**Then** the system rejects the expired quote.
+
+---
+
+## AC-011 — Allocation
+
+**Given** a confirmed reservation
+
+**When** allocation is requested
+
+**Then** the system selects an eligible resource and records provider
+allocation state.
+
+---
+
+## AC-012 — Provider Failure
+
+**Given** a provider allocation failure
+
+**When** the provider reports failure
+
+**Then** the allocation is marked FAILED and the failure is observable.
+
+---
+
+## AC-013 — Duplicate Event
+
+**Given** a previously processed event
+
+**When** the same event is delivered again
+
+**Then** the consumer does not create duplicate business side effects.
+
+---
+
+## AC-014 — Event Retry
+
+**Given** a recoverable event-processing failure
+
+**When** processing fails
+
+**Then** the event is retried according to configured retry policy.
+
+---
+
+## AC-015 — Dead Letter
+
+**Given** an event that repeatedly fails processing
+
+**When** retry attempts are exhausted
+
+**Then** the event is routed to the configured dead-letter mechanism.
+
+---
+
+## AC-016 — Database Failure
+
+**Given** the database becomes unavailable
+
+**When** transactional requests continue
+
+**Then** the platform does not silently confirm transactions that were not
+committed.
+
+---
+
+## AC-017 — Kafka Failure
+
+**Given** Kafka becomes unavailable
+
+**When** a transactional business operation succeeds
+
+**Then** the corresponding business event must remain recoverable through
+the event publication mechanism.
+
+---
+
+## AC-018 — Observability
+
+**Given** a request crosses multiple services
+
+**When** the request is processed
+
+**Then** logs and traces should contain a common correlation/trace context.
+
+---
+
+## AC-019 — Forecasting Failure
+
+**Given** the forecasting service is unavailable
+
+**When** customers perform normal reservation operations
+
+**Then** core transactional functionality continues without depending on
+forecasting availability.
+
+---
+
+## AC-020 — Anomaly Detection
+
+**Given** operational data containing an anomalous pattern
+
+**When** the anomaly detection pipeline processes it
+
+**Then** an anomaly result is generated with model/context metadata.
+
+---
+
+## AC-021 — Security
+
+**Given** a user without sufficient authorization
+
+**When** the user attempts a privileged operation
+
+**Then** the system rejects the operation.
+
+---
+
+## AC-022 — Capacity Invariant
+
+At all times:
+
+```text
+available_capacity >= 0
+reserved_capacity >= 0
+
+available_capacity + reserved_capacity <= total_capacity
