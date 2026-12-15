@@ -1,0 +1,38 @@
+# TODO: Generate the complete configuration for this file.
+
+
+# Normalize repository text files to LF.
+* text=auto eol=lf
+
+# Explicit text files.
+*.md text
+*.yaml text
+*.yml text
+*.json text
+*.toml text
+*.properties text
+*.xml text
+*.sql text
+*.kt text
+*.kts text
+*.java text
+*.py text
+*.ts text
+*.tsx text
+*.js text
+*.jsx text
+*.sh text
+*.mmd text
+
+# Binary assets.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+
+# Do not attempt to diff generated lock/database artifacts as text.
+*.jar binary
+*.war binary
