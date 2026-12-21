@@ -1,0 +1,75 @@
+# TODO: Generate the complete configuration for this file.
+
+
+name: Contract Tests
+
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - "api/**"
+      - "events/**"
+      - "proto/**"
+      - "services/**"
+      - "shared/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  openapi:
+    name: OpenAPI validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Redocly CLI
+        run: npm install --global @redocly/cli
+
+      - name: Validate OpenAPI
+        run: redocly lint api/openapi/openapi.yaml
+
+  grpc:
+    name: Protobuf validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install protobuf compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y protobuf-compiler
+
+      - name: Validate protobuf
+        shell: bash
+        run: |
+          set -euo pipefail
+          find api/grpc -name '*.proto' -print0 |
+            xargs -0 -n1 protoc --descriptor_set_out=/tmp/proto.desc
+
+  events:
+    name: Event schema validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate event JSON
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+
+          for path in pathlib.Path("events").rglob("*.json"):
+              with path.open("r", encoding="utf-8") as handle:
+                  json.load(handle)
+              print(f"validated event: {path}")
+          PY

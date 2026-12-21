@@ -1,0 +1,78 @@
+# TODO: Generate the complete configuration for this file.
+
+
+name: Continuous Integration
+
+on:
+  pull_request:
+    branches:
+      - main
+      - "release/**"
+  push:
+    branches:
+      - main
+      - "release/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Repository validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate YAML
+        run: |
+          python - <<'PY'
+          import pathlib
+          import yaml
+
+          for path in pathlib.Path(".").rglob("*.y*ml"):
+              if any(part in {".git", ".gradle", "node_modules"} for part in path.parts):
+                  continue
+              with path.open("r", encoding="utf-8") as handle:
+                  yaml.safe_load(handle)
+              print(f"validated: {path}")
+          PY
+
+      - name: Validate JSON
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+
+          for path in pathlib.Path(".").rglob("*.json"):
+              if any(part in {".git", "node_modules", ".gradle"} for part in path.parts):
+                  continue
+              with path.open("r", encoding="utf-8") as handle:
+                  json.load(handle)
+              print(f"validated: {path}")
+          PY
+
+      - name: Check forbidden secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  unit:
+    name: Unit tests
+    needs: validate
+    uses: ./.github/workflows/unit-tests.yml
+
+  security:
+    name: Security baseline
+    needs: validate
+    uses: ./.github/workflows/security-scan.yml
+
+  contract:
+    name: Contract validation
+    needs: validate
+    uses: ./.github/workflows/contract-tests.yml

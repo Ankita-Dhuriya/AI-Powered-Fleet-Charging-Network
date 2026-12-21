@@ -1,0 +1,89 @@
+# TODO: Generate the complete configuration for this file.
+
+
+name: Unit Tests
+
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - "apps/**"
+      - "services/**"
+      - "shared/**"
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kotlin:
+    name: Kotlin unit tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Test Gradle services
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          while IFS= read -r gradlew; do
+            service_dir="$(dirname "$gradlew")"
+            (
+              cd "$service_dir"
+              chmod +x ./gradlew
+              ./gradlew test --no-daemon --stacktrace
+            )
+          done < <(find services -name gradlew -type f)
+
+  python:
+    name: Python unit tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install test dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for dir in apps/simulator services/optimizer services/forecasting; do
+            if [ -f "$dir/requirements.txt" ]; then
+              python -m pip install --disable-pip-version-check \
+                -r "$dir/requirements.txt"
+            fi
+          done
+
+          python -m pip install pytest pytest-cov
+
+      - name: Run Python tests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for dir in apps/simulator services/optimizer services/forecasting; do
+            if [ -d "$dir/tests" ]; then
+              python -m pytest "$dir/tests" \
+                --cov="$dir" \
+                --cov-report=term-missing \
+                -q
+            fi
+          done

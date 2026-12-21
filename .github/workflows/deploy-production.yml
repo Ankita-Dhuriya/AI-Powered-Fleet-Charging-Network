@@ -1,0 +1,84 @@
+# TODO: Generate the complete configuration for this file.
+
+
+name: Deploy Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Immutable image tag to deploy"
+        required: true
+        type: string
+      confirm:
+        description: "Type DEPLOY to confirm production deployment"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    name: Validate deployment
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate confirmation
+        if: ${{ inputs.confirm != 'DEPLOY' }}
+        run: |
+          echo "Production deployment confirmation failed."
+          exit 1
+
+      - name: Validate immutable tag
+        run: |
+          if [[ "${{ inputs.image_tag }}" == "latest" ]]; then
+            echo "latest is not allowed for production."
+            exit 1
+          fi
+
+  deploy:
+    name: Progressive production deployment
+    needs: approve
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to cloud
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.PRODUCTION_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ secrets.PRODUCTION_AWS_REGION }}
+
+      - name: Configure kubeconfig
+        run: |
+          aws eks update-kubeconfig \
+            --name "${{ secrets.PRODUCTION_EKS_CLUSTER }}" \
+            --region "${{ secrets.PRODUCTION_AWS_REGION }}"
+
+      - name: Deploy
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          set -euo pipefail
+
+          kubectl -n aifleet set image \
+            deployment/gateway \
+            gateway="${{ secrets.CONTAINER_REGISTRY }}/gateway:${IMAGE_TAG}"
+
+          kubectl -n aifleet rollout status \
+            deployment/gateway \
+            --timeout=10m
+
+      - name: Verify production health
+        run: |
+          kubectl -n aifleet get pods
+          kubectl -n aifleet get deployments

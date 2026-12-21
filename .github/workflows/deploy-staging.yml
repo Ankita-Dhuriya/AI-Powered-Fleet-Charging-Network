@@ -1,0 +1,75 @@
+# TODO: Generate the complete configuration for this file.
+
+
+name: Deploy Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy"
+        required: true
+        type: string
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: staging-deployment
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy staging
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to cloud
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.STAGING_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ secrets.STAGING_AWS_REGION }}
+
+      - name: Configure kubeconfig
+        run: |
+          aws eks update-kubeconfig \
+            --name "${{ secrets.STAGING_EKS_CLUSTER }}" \
+            --region "${{ secrets.STAGING_AWS_REGION }}"
+
+      - name: Resolve image tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.image_tag }}
+        run: |
+          if [[ -n "${INPUT_TAG}" ]]; then
+            echo "tag=${INPUT_TAG}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy staging
+        env:
+          IMAGE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+
+          kubectl -n aifleet-staging set image \
+            deployment/gateway \
+            gateway="${{ secrets.CONTAINER_REGISTRY }}/gateway:${IMAGE_TAG}"
+
+          kubectl -n aifleet-staging rollout status \
+            deployment/gateway \
+            --timeout=10m
+
+      - name: Smoke test
+        run: |
+          kubectl -n aifleet-staging get pods
+          kubectl -n aifleet-staging get deployment gateway

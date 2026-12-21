@@ -1,0 +1,30 @@
+# TODO: Generate the complete contents of this file.
+
+
+# Default ownership
+* @ai-fleet-charging-network/maintainers
+
+# Application code
+/apps/ @ai-fleet-charging-network/frontend @ai-fleet-charging-network/maintainers
+/services/ @ai-fleet-charging-network/backend @ai-fleet-charging-network/maintainers
+/shared/ @ai-fleet-charging-network/backend
+/apps/simulator/ @ai-fleet-charging-network/data-platform
+/services/optimizer/ @ai-fleet-charging-network/optimization
+/services/forecasting/ @ai-fleet-charging-network/data-platform
+
+# API and event contracts
+/api/ @ai-fleet-charging-network/api
+/events/ @ai-fleet-charging-network/api
+/proto/ @ai-fleet-charging-network/api
+
+# Database
+/db/ @ai-fleet-charging-network/data-platform
+
+# Infrastructure
+/infra/ @ai-fleet-charging-network/platform
+/config/ @ai-fleet-charging-network/platform
+/docker-compose.yml @ai-fleet-charging-network/platform
+
+# Security-sensitive repository configuration
+/.github/workflows/ @ai-fleet-charging-network/platform @ai-fleet-charging-network/security
+/.env.example @ai-fleet-charging-network/security

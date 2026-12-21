@@ -1,0 +1,66 @@
+# TODO: Generate the complete configuration for this file.
+
+
+name: Performance Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "Performance scenario"
+        required: true
+        default: "normal"
+        type: choice
+        options:
+          - normal
+          - peak
+          - stress
+
+permissions:
+  contents: read
+
+jobs:
+  performance:
+    name: Performance benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start application stack
+        run: docker compose up -d --build
+
+      - name: Wait for gateway
+        run: |
+          for i in {1..60}; do
+            if curl --fail --silent http://localhost:8080/actuator/health; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs
+          exit 1
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run performance test
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          if [ -f tests/performance/k6.js ]; then
+            k6 run \
+              --env SCENARIO="${SCENARIO}" \
+              tests/performance/k6.js
+          else
+            echo "Performance test script not present; skipping."
+          fi
+
+      - name: Capture resource usage
+        if: always()
+        run: docker stats --no-stream
+
+      - name: Shutdown
+        if: always()
+        run: docker compose down -v
