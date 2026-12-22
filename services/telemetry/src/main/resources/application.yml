@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: telemetry
+
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: false
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      retries: 5
+      enable-idempotence: true
+      compression-type: zstd
+      properties:
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 120000
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+kafka:
+  topics:
+    vehicle-telemetry: ${KAFKA_TELEMETRY_TOPIC:vehicle.telemetry}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs
