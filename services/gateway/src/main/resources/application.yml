@@ -1,0 +1,58 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: aifleet-gateway
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+        response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:10s}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+gateway:
+  request-timeout-ms: ${GATEWAY_REQUEST_TIMEOUT_MS:10000}
+  max-request-body-bytes: ${GATEWAY_MAX_BODY_BYTES:10485760}
+  trust-forward-headers: ${GATEWAY_TRUST_FORWARD_HEADERS:false}
+
+  cors:
+    allowed-origins:
+      - ${WEB_DASHBOARD_ORIGIN:http://localhost:5173}
+
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    requests-per-second: ${RATE_LIMIT_RPS:100}
+    burst-capacity: ${RATE_LIMIT_BURST:200}
+    key-prefix: ${RATE_LIMIT_KEY_PREFIX:gateway:rate-limit}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: ${JWT_ISSUER:aifleet-identity}
+    audience: ${JWT_AUDIENCE:aifleet-api}
+
+logging:
+  level:
+    root: INFO
+    com.aifleet.gateway: INFO
