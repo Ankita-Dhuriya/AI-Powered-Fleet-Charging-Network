@@ -1,0 +1,190 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+
+info:
+  title: AI Fleet Charging Network API
+  version: 1.0.0
+  description: |
+    Production-oriented REST API for coordinating electric fleet charging.
+
+    The API is multi-tenant and exposes fleet, vehicle, depot, charging
+    infrastructure, telemetry, optimization, forecasting, scheduling,
+    analytics, notification and administration capabilities.
+
+    Authentication:
+      - Human/API clients use JWT bearer authentication.
+      - Vehicle telemetry gateways may use API keys.
+
+servers:
+  - url: https://api.example.com
+    description: Production
+  - url: https://staging-api.example.com
+    description: Staging
+  - url: http://localhost:8080
+    description: Local development
+
+tags:
+  - name: Authentication
+  - name: Tenants
+  - name: Fleets
+  - name: Vehicles
+  - name: Depots
+  - name: Stations
+  - name: Connectors
+  - name: Telemetry
+  - name: Charging Sessions
+  - name: Schedules
+  - name: Optimization
+  - name: Forecasts
+  - name: Analytics
+  - name: Notifications
+  - name: Administration
+  - name: System
+
+paths:
+
+  /health/live:
+    get:
+      operationId: liveness
+      tags: [System]
+      security: []
+      responses:
+        '200':
+          description: Process is alive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /health/ready:
+    get:
+      operationId: readiness
+      tags: [System]
+      security: []
+      responses:
+        '200':
+          description: Service is ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: Service is not ready
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  schemas:
+
+    Health:
+      type: object
+      required: [status, version]
+      properties:
+        status:
+          type: string
+          enum: [UP, DEGRADED, DOWN]
+        version:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiError:
+      type: object
+      required: [code, message, correlationId, timestamp]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        correlationId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              code:
+                type: string
+              message:
+                type: string
+
+  responses:
+
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+    Forbidden:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+    Conflict:
+      description: Resource conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+x-api-modules:
+  authentication: auth.yaml
+  tenants: tenants.yaml
+  fleets: fleets.yaml
+  vehicles: vehicles.yaml
+  depots: depots.yaml
+  stations: stations.yaml
+  connectors: connectors.yaml
+  telemetry: telemetry.yaml
+  chargingSessions: charging-sessions.yaml
+  schedules: schedules.yaml
+  optimization: optimization.yaml
+  forecasts: forecasts.yaml
+  analytics: analytics.yaml
+  notifications: notifications.yaml
+  administration: administration.yaml

@@ -1,0 +1,133 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+info:
+  title: Charging Connector API
+  version: 1.0.0
+
+paths:
+  /api/v1/stations/{stationId}/connectors:
+    get:
+      operationId: listConnectors
+      tags: [Connectors]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/StationId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Connectors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Connector'
+
+    post:
+      operationId: createConnector
+      tags: [Connectors]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/StationId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConnectorRequest'
+      responses:
+        '201':
+          description: Connector created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connector'
+
+  /api/v1/stations/{stationId}/connectors/{connectorId}:
+    patch:
+      operationId: updateConnector
+      tags: [Connectors]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/StationId'
+        - $ref: '#/components/parameters/ConnectorId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConnectorRequest'
+      responses:
+        '200':
+          description: Connector updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connector'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    StationId:
+      name: stationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ConnectorId:
+      name: connectorId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    CreateConnectorRequest:
+      type: object
+      required: [connectorType, maxPowerKw]
+      properties:
+        connectorType:
+          type: string
+          enum: [CCS2, CCS1, CHADEMO, TYPE2, GB_T]
+        maxPowerKw:
+          type: number
+          exclusiveMinimum: 0
+
+    UpdateConnectorRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [AVAILABLE, OCCUPIED, OFFLINE, FAULTED, MAINTENANCE]
+
+    Connector:
+      type: object
+      required: [id, stationId, connectorType, maxPowerKw, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        stationId:
+          type: string
+          format: uuid
+        connectorType:
+          type: string
+        maxPowerKw:
+          type: number
+        status:
+          type: string
+          enum: [AVAILABLE, OCCUPIED, OFFLINE, FAULTED, MAINTENANCE]
+        currentPowerKw:
+          type: number

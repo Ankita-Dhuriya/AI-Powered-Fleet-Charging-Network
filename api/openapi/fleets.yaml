@@ -1,0 +1,156 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+info:
+  title: Fleet API
+  version: 1.0.0
+
+paths:
+  /api/v1/fleets:
+    get:
+      operationId: listFleets
+      tags: [Fleets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - $ref: 'common.yaml#/components/parameters/Page'
+        - $ref: 'common.yaml#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Fleets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Fleet'
+                  pagination:
+                    $ref: 'common.yaml#/components/schemas/Pagination'
+
+    post:
+      operationId: createFleet
+      tags: [Fleets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFleetRequest'
+      responses:
+        '201':
+          description: Fleet created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fleet'
+
+  /api/v1/fleets/{fleetId}:
+    get:
+      operationId: getFleet
+      tags: [Fleets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FleetId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Fleet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fleet'
+
+    patch:
+      operationId: updateFleet
+      tags: [Fleets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FleetId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFleetRequest'
+      responses:
+        '200':
+          description: Fleet updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fleet'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    FleetId:
+      name: fleetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    CreateFleetRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+        timezone:
+          type: string
+          example: Asia/Kolkata
+
+    UpdateFleetRequest:
+      allOf:
+        - $ref: '#/components/schemas/CreateFleetRequest'
+
+    Fleet:
+      type: object
+      required: [id, tenantId, name, status, timezone]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        timezone:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+        vehicleCount:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time

@@ -1,0 +1,174 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+info:
+  title: Charging Schedule API
+  version: 1.0.0
+
+paths:
+  /api/v1/schedules:
+    get:
+      operationId: listSchedules
+      tags: [Schedules]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - name: fleetId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Schedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Schedule'
+
+  /api/v1/schedules/{scheduleId}:
+    get:
+      operationId: getSchedule
+      tags: [Schedules]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ScheduleId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Schedule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+
+    patch:
+      operationId: updateSchedule
+      tags: [Schedules]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ScheduleId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateScheduleRequest'
+      responses:
+        '200':
+          description: Schedule updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+
+  /api/v1/schedules/{scheduleId}/cancel:
+    post:
+      operationId: cancelSchedule
+      tags: [Schedules]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ScheduleId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - $ref: 'common.yaml#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Schedule cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ScheduleId:
+      name: scheduleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Schedule:
+      type: object
+      required: [id, fleetId, status, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fleetId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [DRAFT, ACTIVE, COMPLETED, CANCELLED, SUPERSEDED]
+        generatedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleItem'
+
+    ScheduleItem:
+      type: object
+      required:
+        - vehicleId
+        - stationId
+        - connectorId
+        - startAt
+        - endAt
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        stationId:
+          type: string
+          format: uuid
+        connectorId:
+          type: string
+          format: uuid
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+        targetSocPercent:
+          type: number
+        energyKwh:
+          type: number
+        powerKw:
+          type: number
+        estimatedCost:
+          type: number
+
+    UpdateScheduleRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [DRAFT, ACTIVE]

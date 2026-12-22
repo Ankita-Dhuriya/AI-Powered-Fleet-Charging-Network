@@ -1,0 +1,120 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+info:
+  title: Fleet Charging Analytics API
+  version: 1.0.0
+
+paths:
+  /api/v1/analytics/charging:
+    get:
+      operationId: getChargingAnalytics
+      tags: [Analytics]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - name: fleetId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: depotId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Charging analytics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargingAnalytics'
+
+  /api/v1/analytics/cost:
+    get:
+      operationId: getCostAnalytics
+      tags: [Analytics]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Cost analytics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostAnalytics'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ChargingAnalytics:
+      type: object
+      properties:
+        totalSessions:
+          type: integer
+          format: int64
+        completedSessions:
+          type: integer
+          format: int64
+        failedSessions:
+          type: integer
+          format: int64
+        totalEnergyKwh:
+          type: number
+        averpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63:
+          type: number
+        deadlineCompliancePercent:
+          type: number
+        chargerUtilizationPercent:
+          type: number
+        peakPowerKw:
+          type: number
+
+    CostAnalytics:
+      type: object
+      properties:
+        totalCost:
+          type: number
+        averageCostPerKwh:
+          type: number
+        energyCost:
+          type: number
+        demandCharge:
+          type: number
+        optimizationSavings:
+          type: number
+        currency:
+          type: string
+          example: INR

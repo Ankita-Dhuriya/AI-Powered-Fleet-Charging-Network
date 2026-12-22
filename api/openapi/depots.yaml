@@ -1,0 +1,120 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+info:
+  title: Depot API
+  version: 1.0.0
+
+paths:
+  /api/v1/depots:
+    get:
+      operationId: listDepots
+      tags: [Depots]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Depots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Depot'
+
+    post:
+      operationId: createDepot
+      tags: [Depots]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDepotRequest'
+      responses:
+        '201':
+          description: Depot created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Depot'
+
+  /api/v1/depots/{depotId}:
+    get:
+      operationId: getDepot
+      tags: [Depots]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DepotId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Depot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Depot'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    DepotId:
+      name: depotId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    CreateDepotRequest:
+      type: object
+      required: [name, location]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        location:
+          $ref: 'common.yaml#/components/schemas/GeoPoint'
+        address:
+          type: string
+          maxLength: 500
+        timezone:
+          type: string
+
+    Depot:
+      type: object
+      required: [id, tenantId, name, location, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        location:
+          $ref: 'common.yaml#/components/schemas/GeoPoint'
+        address:
+          type: string
+        timezone:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+        gridCapacityKw:
+          type: number
+          minimum: 0

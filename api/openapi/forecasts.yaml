@@ -1,0 +1,257 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+info:
+  title: Forecasting API
+  version: 1.0.0
+
+paths:
+  /api/v1/forecasts/demand:
+    post:
+      operationId: forecastDemand
+      tags: [Forecasts]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandForecastRequest'
+      responses:
+        '202':
+          description: Forecast generation accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forecast'
+
+  /api/v1/forecasts/arrival:
+    post:
+      operationId: predictVehicleArrival
+      tags: [Forecasts]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArrivalPredictionRequest'
+      responses:
+        '200':
+          description: Arrival prediction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArrivalPrediction'
+
+  /api/v1/forecasts/anomalies:
+    post:
+      operationId: detectAnomalies
+      tags: [Forecasts]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnomalyDetectionRequest'
+      responses:
+        '200':
+          description: Anomaly detection result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnomalyDetectionResult'
+
+  /api/v1/forecasts/{forecastId}:
+    get:
+      operationId: getForecast
+      tags: [Forecasts]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ForecastId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Forecast
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forecast'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ForecastId:
+      name: forecastId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    DemandForecastRequest:
+      type: object
+      required: [depotId, startAt, endAt, intervalMinutes]
+      properties:
+        depotId:
+          type: string
+          format: uuid
+        stationId:
+          type: string
+          format: uuid
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+        intervalMinutes:
+          type: integer
+          enum: [5, 15, 30, 60]
+        modelVersion:
+          type: string
+
+    ArrivalPredictionRequest:
+      type: object
+      required: [vehicleId]
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        depotId:
+          type: string
+          format: uuid
+        currentSocPercent:
+          type: number
+        remainingDistanceKm:
+          type: number
+        predictionTime:
+          type: string
+          format: date-time
+
+    ArrivalPrediction:
+      type: object
+      required: [predictedArrivalAt, confidence]
+      properties:
+        predictedArrivalAt:
+          type: string
+          format: date-time
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        modelVersion:
+          type: string
+
+    AnomalyDetectionRequest:
+      type: object
+      required: [vehicleId, telemetry]
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        telemetry:
+          type: array
+          items:
+            type: object
+            required: [observedAt, batterySocPercent]
+            properties:
+              observedAt:
+                type: string
+                format: date-time
+              batterySocPercent:
+                type: number
+              batteryTemperatureCelsius:
+                type: number
+              chargingPowerKw:
+                type: number
+
+    AnomalyDetectionResult:
+      type: object
+      properties:
+        modelVersion:
+          type: string
+        anomalies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Anomaly'
+
+    Anomaly:
+      type: object
+      required: [type, score, severity]
+      properties:
+        type:
+          type: string
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+        severity:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, CRITICAL]
+        explanation:
+          type: string
+        detectedAt:
+          type: string
+          format: date-time
+
+    Forecast:
+      type: object
+      required: [id, forecastType, points, modelVersion]
+      properties:
+        id:
+          type: string
+          format: uuid
+        forecastType:
+          type: string
+          enum: [DEMAND, ARRIVAL, ENERGY_PRICE]
+        scopeId:
+          type: string
+          format: uuid
+        modelVersion:
+          type: string
+        confidence:
+          type: number
+        generatedAt:
+          type: string
+          format: date-time
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForecastPoint'
+
+    ForecastPoint:
+      type: object
+      required: [timestamp, predictedValue]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        predictedValue:
+          type: number
+        lowerBound:
+          type: number
+        upperBound:
+          type: number

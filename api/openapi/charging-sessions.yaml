@@ -1,0 +1,247 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+info:
+  title: Charging Sessions API
+  version: 1.0.0
+
+paths:
+  /api/v1/charging-sessions:
+    get:
+      operationId: listChargingSessions
+      tags: [Charging Sessions]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - name: vehicleId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ChargingSessionStatus'
+        - $ref: 'common.yaml#/components/parameters/Page'
+        - $ref: 'common.yaml#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Charging sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChargingSession'
+                  pagination:
+                    $ref: 'common.yaml#/components/schemas/Pagination'
+
+    post:
+      operationId: createChargingSession
+      tags: [Charging Sessions]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - $ref: 'common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63'
+      responses:
+        '201':
+          description: Charging session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargingSession'
+        '409':
+          description: Requested charging capacity unavailable
+
+  /api/v1/charging-sessions/{sessionId}/start:
+    post:
+      operationId: startChargingSession
+      tags: [Charging Sessions]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - $ref: 'common.yaml#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Charging started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargingSession'
+
+  /api/v1/charging-sessions/{sessionId}/stop:
+    post:
+      operationId: stopChargingSession
+      tags: [Charging Sessions]
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - $ref: 'common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StopChargingRequest'
+      responses:
+        '200':
+          description: Charging stopped
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargingSession'
+
+  /api/v1/charging-sessions/{sessionId}/cancel:
+    post:
+      operationId: cancelChargingSession
+      tags: [Charging Sessions]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - $ref: 'common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelChargingRequest'
+      responses:
+        '200':
+          description: Session cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargingSession'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  parameters:
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    ChargingSessionStatus:
+      type: string
+      enum:
+        - PENDING
+        - RESERVED
+        - STARTED
+        - PAUSED
+        - COMPLETED
+        - FAILED
+        - CANCELLED
+
+    CrpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63:
+      type: object
+      required:
+        - vehicleId
+        - stationId
+        - connectorId
+        - targetSocPercent
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        stationId:
+          type: string
+          format: uuid
+        connectorId:
+          type: string
+          format: uuid
+        targetSocPercent:
+          type: number
+          minimum: 1
+          maximum: 100
+        requestedStartAt:
+          type: string
+          format: date-time
+        departureDeadline:
+          type: string
+          format: date-time
+
+    StopChargingRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+
+    CancelChargingRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+
+    ChargingSession:
+      type: object
+      required:
+        - id
+        - vehicleId
+        - stationId
+        - connectorId
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        stationId:
+          type: string
+          format: uuid
+        connectorId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ChargingSessionStatus'
+        initialSocPercent:
+          type: number
+        currentSocPercent:
+          type: number
+        targetSocPercent:
+          type: number
+        energyDeliveredKwh:
+          type: number
+        chargingPowerKw:
+          type: number
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time

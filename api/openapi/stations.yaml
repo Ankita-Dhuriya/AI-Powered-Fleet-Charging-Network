@@ -1,0 +1,131 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+info:
+  title: Charging Station API
+  version: 1.0.0
+
+paths:
+  /api/v1/stations:
+    get:
+      operationId: listStations
+      tags: [Stations]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - name: depotId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [AVAILABLE, BUSY, OFFLINE, FAULTED, MAINTENANCE]
+      responses:
+        '200':
+          description: Charging stations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Station'
+
+    post:
+      operationId: createStation
+      tags: [Stations]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStationRequest'
+      responses:
+        '201':
+          description: Station created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Station'
+
+  /api/v1/stations/{stationId}:
+    get:
+      operationId: getStation
+      tags: [Stations]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/StationId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Station
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Station'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    StationId:
+      name: stationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    CreateStationRequest:
+      type: object
+      required: [depotId, name, maxPowerKw]
+      properties:
+        depotId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        maxPowerKw:
+          type: number
+          exclusiveMinimum: 0
+        connectorCount:
+          type: integer
+          minimum: 1
+          maximum: 100
+
+    Station:
+      type: object
+      required: [id, tenantId, depotId, name, status, maxPowerKw]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        depotId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+          enum: [AVAILABLE, BUSY, OFFLINE, FAULTED, MAINTENANCE]
+        maxPowerKw:
+          type: number
+        availablePowerKw:
+          type: number
+        connectorCount:
+          type: integer

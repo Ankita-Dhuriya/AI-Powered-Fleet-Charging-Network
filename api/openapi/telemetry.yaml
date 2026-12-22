@@ -1,0 +1,129 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+info:
+  title: Vehicle Telemetry API
+  version: 1.0.0
+
+paths:
+  /api/v1/vehicles/{vehicleId}/telemetry:
+    post:
+      operationId: ingestTelemetry
+      tags: [Telemetry]
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/VehicleId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - $ref: 'common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelemetryRequest'
+      responses:
+        '202':
+          description: Telemetry accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryAck'
+        '400':
+          description: Invalid telemetry
+        '409':
+          description: Duplicate sequence number
+
+  /api/v1/vehicles/{vehicleId}/telemetry/latest:
+    get:
+      operationId: getLatestTelemetry
+      tags: [Telemetry]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/VehicleId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Latest telemetry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Telemetry'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  parameters:
+    VehicleId:
+      name: vehicleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    TelemetryRequest:
+      type: object
+      required:
+        - sequenceNumber
+        - observedAt
+        - batterySocPercent
+      properties:
+        sequenceNumber:
+          type: integer
+          format: int64
+          minimum: 1
+        observedAt:
+          type: string
+          format: date-time
+        batterySocPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        batteryTemperatureCelsius:
+          type: number
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        speedKmh:
+          type: number
+          minimum: 0
+        chargingPowerKw:
+          type: number
+          minimum: 0
+
+    Telemetry:
+      allOf:
+        - $ref: '#/components/schemas/TelemetryRequest'
+        - type: object
+          properties:
+            vehicleId:
+              type: string
+              format: uuid
+            receivedAt:
+              type: string
+              format: date-time
+
+    TelemetryAck:
+      type: object
+      required: [accepted, sequenceNumber]
+      properties:
+        accepted:
+          type: boolean
+        sequenceNumber:
+          type: integer
+          format: int64

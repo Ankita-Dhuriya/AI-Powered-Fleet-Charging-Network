@@ -1,0 +1,199 @@
+# TODO: Generate the complete configuration for this file.
+openapi: 3.0.3
+info:
+  title: Vehicle API
+  version: 1.0.0
+
+paths:
+  /api/v1/vehicles:
+    get:
+      operationId: listVehicles
+      tags: [Vehicles]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+        - name: fleetId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/VehicleStatus'
+        - $ref: 'common.yaml#/components/parameters/Page'
+        - $ref: 'common.yaml#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Vehicles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Vehicle'
+                  pagination:
+                    $ref: 'common.yaml#/components/schemas/Pagination'
+
+    post:
+      operationId: createVehicle
+      tags: [Vehicles]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVehicleRequest'
+      responses:
+        '201':
+          description: Vehicle created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+
+  /api/v1/vehicles/{vehicleId}:
+    get:
+      operationId: getVehicle
+      tags: [Vehicles]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/VehicleId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Vehicle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+
+    patch:
+      operationId: updateVehicle
+      tags: [Vehicles]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/VehicleId'
+        - $ref: 'common.yaml#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVehicleRequest'
+      responses:
+        '200':
+          description: Updated vehicle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    VehicleId:
+      name: vehicleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    VehicleStatus:
+      type: string
+      enum: [ACTIVE, IDLE, EN_ROUTE, CHARGING, MAINTENANCE, UNAVAILABLE]
+
+    CreateVehicleRequest:
+      type: object
+      required:
+        - fleetId
+        - externalVehicleId
+        - batteryCapacityKwh
+      properties:
+        fleetId:
+          type: string
+          format: uuid
+        externalVehicleId:
+          type: string
+          maxLength: 100
+        make:
+          type: string
+          maxLength: 100
+        model:
+          type: string
+          maxLength: 100
+        batteryCapacityKwh:
+          type: number
+          exclusiveMinimum: 0
+        minimumSocPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+          default: 10
+        maximumSocPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+          default: 100
+
+    UpdateVehicleRequest:
+      type: object
+      properties:
+        make:
+          type: string
+        model:
+          type: string
+        status:
+          $ref: '#/components/schemas/VehicleStatus'
+
+    Vehicle:
+      type: object
+      required:
+        - id
+        - tenantId
+        - fleetId
+        - externalVehicleId
+        - batteryCapacityKwh
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        fleetId:
+          type: string
+          format: uuid
+        externalVehicleId:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        batteryCapacityKwh:
+          type: number
+        currentSocPercent:
+          type: number
+        status:
+          $ref: '#/components/schemas/VehicleStatus'
+        lastTelemetryAt:
+          type: string
+          format: date-time
