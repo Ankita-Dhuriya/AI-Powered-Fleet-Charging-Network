@@ -30,68 +30,67 @@ class EventValidator:
         self,
         event: Mapping[str, Any],
     ) -> None:
-        missing = self.REQUIRED_FIELDS - event.keys()
+        if not isinstance(event, Mapping):
+            raise EventValidationError("event must be an object.")
 
+        missing = self.REQUIRED_FIELDS - event.keys()
         if missing:
             raise EventValidationError(
-                f"Missing required event fields: "
-                f"{sorted(missing)}"
+                f"Missing required event fields: {sorted(missing)}"
             )
 
         self._uuid(event["eventId"], "eventId")
         self._uuid(event["tenantId"], "tenantId")
         self._uuid(event["correlationId"], "correlationId")
 
-        if not isinstance(event["eventType"], str) or not event[
-            "eventType"
-        ].strip():
+        event_type = event["eventType"]
+        if not isinstance(event_type, str) or not event_type.strip():
             raise EventValidationError(
                 "eventType must be a non-empty string."
             )
 
+        event_version = event["eventVersion"]
         if (
-            not isinstance(event["eventVersion"], int)
-            or event["eventVersion"] < 1
+            isinstance(event_version, bool)
+            or not isinstance(event_version, int)
+            or event_version < 1
         ):
             raise EventValidationError(
                 "eventVersion must be a positive integer."
             )
 
+        occurred_at_raw = event["occurredAt"]
+        if not isinstance(occurred_at_raw, str) or not occurred_at_raw.strip():
+            raise EventValidationError(
+                "occurredAt must be an ISO-8601 timestamp."
+            )
+
         try:
             occurred_at = datetime.fromisoformat(
-                str(event["occurredAt"]).replace(
-                    "Z",
-                    "+00:00",
-                )
+                occurred_at_raw.replace("Z", "+00:00")
             )
         except ValueError as exc:
             raise EventValidationError(
                 "occurredAt must be an ISO-8601 timestamp."
             ) from exc
 
-        if occurred_at.tzinfo is None:
+        if occurred_at.tzinfo is None or occurred_at.utcoffset() is None:
             raise EventValidationError(
                 "occurredAt must include timezone information."
             )
 
         aggregate = event["aggregate"]
-
         if not isinstance(aggregate, Mapping):
-            raise EventValidationError(
-                "aggregate must be an object."
-            )
+            raise EventValidationError("aggregate must be an object.")
 
-        if not aggregate.get("type"):
-            raise EventValidationError(
-                "aggregate.type is required."
-            )
+        aggregate_type = aggregate.get("type")
+        if not isinstance(aggregate_type, str) or not aggregate_type.strip():
+            raise EventValidationError("aggregate.type is required.")
 
         self._uuid(aggregate.get("id"), "aggregate.id")
 
         if not isinstance(event["data"], Mapping):
-            raise EventValidationError(
-                "data must be an object."
-            )
+            raise EventValidationError("data must be an object.")
 
         causation_id = event.get("causationId")
         if causation_id is not None:
@@ -99,6 +98,8 @@ class EventValidator:
 
     @staticmethod
     def _uuid(value: Any, field: str) -> None:
+        if value is None or isinstance(value, bool):
+            raise EventValidationError(f"{field} must be a valid UUID.")
         try:
             UUID(str(value))
         except (ValueError, TypeError, AttributeError) as exc:

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from dataclasses import dataclass
 from typing import Protocol
+
+from simulator.validation.event_validator import EventValidator
 
 from .event_factory import SimulatorEvent
 
@@ -40,14 +43,16 @@ class EventPublisher:
         sink: EventSink,
         *,
         max_concurrency: int = 100,
+        validator: EventValidator | None = None,
     ) -> None:
-        if max_concurrency < 1:
+        if isinstance(max_concurrency, bool) or max_concurrency < 1:
             raise ValueError(
                 "max_concurrency must be positive."
             )
 
         self._sink = sink
         self._semaphore = asyncio.Semaphore(max_concurrency)
+        self._validator = validator
 
     async def publish(
         self,
@@ -55,10 +60,22 @@ class EventPublisher:
         topic: str,
         key: str | None = None,
     ) -> PublishedEvent:
-        import json
+        if not isinstance(topic, str) or not topic.strip():
+            raise ValueError("topic must be a non-empty string.")
+
+        envelope = event.as_dict()
+        if self._validator is not None:
+            self._validator.validate(envelope)
+
+        resolved_key = (
+            key.strip()
+            if isinstance(key, str) and key.strip()
+            else str(event.aggregate_id)
+        )
+        event_id = str(event.event_id)
 
         payload = json.dumps(
-            event.as_dict(),
+            envelope,
             separators=(",", ":"),
             ensure_ascii=False,
         ).encode("utf-8")
@@ -66,19 +83,19 @@ class EventPublisher:
         async with self._semaphore:
             await self._sink.publish(
                 topic=topic,
-                key=key or str(event.aggregate_id),
+                key=resolved_key,
                 payload=payload,
             )
 
         logger.debug(
             "simulator_event_published event_id=%s type=%s topic=%s",
-            event.event_id,
+            event_id,
             event.event_type,
             topic,
         )
 
         return PublishedEvent(
-            event_id=str(event.event_id),
+            event_id=event_id,
             topic=topic,
-            key=key or str(event.aggregate_id),
+            key=resolved_key,
         )

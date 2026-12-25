@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -19,20 +20,26 @@ class StateValidator:
     ) -> None:
         self._required(state, "vehicleId")
 
-        soc = state.get("socPercent")
-        if not isinstance(soc, (int, float)) or not 0 <= soc <= 100:
+        soc = self._finite_number(state.get("socPercent"), "socPercent")
+        if not 0 <= soc <= 100:
             raise StateValidationError(
                 "socPercent must be between 0 and 100."
             )
 
-        battery = state.get("batteryCapacityKwh")
-        if not isinstance(battery, (int, float)) or battery <= 0:
+        battery = self._finite_number(
+            state.get("batteryCapacityKwh"),
+            "batteryCapacityKwh",
+        )
+        if battery <= 0:
             raise StateValidationError(
                 "batteryCapacityKwh must be positive."
             )
 
-        power = state.get("maxChargePowerKw")
-        if not isinstance(power, (int, float)) or power < 0:
+        power = self._finite_number(
+            state.get("maxChargePowerKw"),
+            "maxChargePowerKw",
+        )
+        if power < 0:
             raise StateValidationError(
                 "maxChargePowerKw cannot be negative."
             )
@@ -43,15 +50,21 @@ class StateValidator:
     ) -> None:
         self._required(state, "sessionId")
 
-        requested = state.get("requestedEnergyKwh")
-        delivered = state.get("deliveredEnergyKwh", 0)
+        requested = self._finite_number(
+            state.get("requestedEnergyKwh"),
+            "requestedEnergyKwh",
+        )
+        delivered = self._finite_number(
+            state.get("deliveredEnergyKwh", 0),
+            "deliveredEnergyKwh",
+        )
 
-        if not isinstance(requested, (int, float)) or requested <= 0:
+        if requested <= 0:
             raise StateValidationError(
                 "requestedEnergyKwh must be positive."
             )
 
-        if not isinstance(delivered, (int, float)) or delivered < 0:
+        if delivered < 0:
             raise StateValidationError(
                 "deliveredEnergyKwh cannot be negative."
             )
@@ -66,20 +79,35 @@ class StateValidator:
         actual_power_kw: float,
         maximum_power_kw: float,
     ) -> None:
-        if actual_power_kw < 0:
+        actual = self._finite_number(actual_power_kw, "actual_power_kw")
+        maximum = self._finite_number(maximum_power_kw, "maximum_power_kw")
+
+        if actual < 0:
             raise StateValidationError(
                 "actual_power_kw cannot be negative."
             )
 
-        if maximum_power_kw < 0:
+        if maximum < 0:
             raise StateValidationError(
                 "maximum_power_kw cannot be negative."
             )
 
-        if actual_power_kw > maximum_power_kw + 1e-9:
+        if actual > maximum + 1e-9:
             raise StateValidationError(
                 "Actual charging power exceeds configured maximum."
             )
+
+    @staticmethod
+    def _finite_number(value: Any, field: str) -> float:
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+        ):
+            raise StateValidationError(
+                f"{field} must be a finite number."
+            )
+        return float(value)
 
     @staticmethod
     def _required(
